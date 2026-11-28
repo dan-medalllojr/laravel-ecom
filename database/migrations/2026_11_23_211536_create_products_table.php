@@ -22,7 +22,7 @@ return new class extends Migration
             $table->string('brand')->nullable();
             $table->integer('stock')->default(0);
             $table->boolean('is_featured')->default(false);
-            $table->boolean('in_new')->default(false);
+            $table->boolean('is_new')->default(false);
             $table->timestamps();
         });
     }

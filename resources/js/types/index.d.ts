@@ -8,7 +8,7 @@ export interface Product {
     brand: string | null;
     stock: number;
     is_featured: boolean;
-    in_new: boolean;
+    is_new: boolean;
     slug: string;
 }
 
