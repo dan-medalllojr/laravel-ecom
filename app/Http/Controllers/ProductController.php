@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Inertia\Inertia;
+use Inertia\Response;
 use App\Models\Product;
 
 class ProductController extends Controller
@@ -18,6 +19,31 @@ class ProductController extends Controller
         ]);
     }
 
+    public function index(Request $request) : Response
+    {
+        [$column, $direction] = match ($request->sort) {
+            'price_asc'  => ['price', 'asc'],
+            'price_desc' => ['price', 'desc'],
+            'name'       => ['name', 'asc'],
+            default      => ['created_at', 'desc'],
+        };
+
+        $products = Product::query()
+            ->when($request->filled('category'), fn ($q) => $q->where('category', $request->category))
+            ->when($request->filled('brand'), fn ($q) => $q->where('brand', $request->brand))
+            ->when($request->filled('search'), fn ($q) => $q->where('name', 'like', '%' . $request->search . '%'))
+            ->orderBy($column, $direction)
+            ->paginate(12)
+            ->withQueryString();
+
+        return Inertia::render('Products/Index', [
+            'products'   => $products,
+            'categories' => Product::whereNotNull('category')->distinct()->orderBy('category')->pluck('category'),
+            'brands'     => Product::whereNotNull('brand')->distinct()->orderBy('brand')->pluck('brand'),
+            'filters'    => $request->only(['category', 'brand', 'search', 'sort']),
+        ]);
+    }
+
     public function show($slug)
     {
         $product = Product::where('slug', $slug)->firstOrFail();
@@ -28,6 +54,18 @@ class ProductController extends Controller
         return Inertia::render('Products/Show', [
             'product' => $product,
             'relatedProducts' => $relatedProducts
+        ]);
+    }
+
+    public function addCart(Request $request)
+    {
+        $product = Product::create([
+            "product_id" => $request->product_id,
+            "quantity" => $request->quantity,
+        ]);
+
+        return Inertia::render("Product/Show",[
+            "success" => 'success',
         ]);
     }
 }
